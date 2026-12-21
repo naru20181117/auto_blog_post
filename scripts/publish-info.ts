@@ -16,6 +16,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import contentfulManagement from "contentful-management";
 import type { Environment, Entry, Document } from "contentful-management";
+import { uploadBodyImages, imageBlockToRichText, validateMediaBlocks } from "./lib/media.js";
 
 const { createClient } = contentfulManagement;
 
@@ -40,9 +41,14 @@ interface TextSegment {
 }
 
 interface BodyBlock {
-  type: "h2" | "h3" | "p";
+  type: "h2" | "h3" | "p" | "image";
   text: string;
   segments?: TextSegment[];
+  // type: "image" のとき使用（詳細は scripts/lib/media.ts）
+  file?: string;
+  url?: string;
+  alt?: string;
+  caption?: string;
 }
 
 interface InfoData {
@@ -123,9 +129,11 @@ function segmentsToRichTextContent(segments: TextSegment[]): Array<{
 /**
  * body配列をContentful Rich Text形式に変換
  */
-function bodyToRichText(body: BodyBlock[]): Document {
+function bodyToRichText(body: BodyBlock[], assetIds: Map<string, string> = new Map()): Document {
   const content: Document["content"] = body.map((block) => {
     switch (block.type) {
+      case "image":
+        return imageBlockToRichText(block, assetIds);
       case "h2":
         return {
           nodeType: "heading-2" as const,
@@ -195,11 +203,14 @@ async function publishInfo(
   // 既存チェック
   const existing = await findEntryBySlug(environment, info.slug);
 
+  // 画像アップロード（新規スキップ時は不要）
+  const assetIds = existing && !shouldUpdate ? new Map<string, string>() : await uploadBodyImages(environment, info.body, locale, path.join(ROOT_DIR, "info"));
+
   if (existing && shouldUpdate) {
     // 更新モード
     console.log(`  🔄 既存エントリを更新中...`);
 
-    const richTextBody = bodyToRichText(info.body);
+    const richTextBody = bodyToRichText(info.body, assetIds);
 
     existing.fields.title = { [locale]: info.title };
     existing.fields.type = { [locale]: info.type };
@@ -238,7 +249,7 @@ async function publishInfo(
   }
 
   // Rich Textに変換
-  const richTextBody = bodyToRichText(info.body);
+  const richTextBody = bodyToRichText(info.body, assetIds);
 
   // エントリを作成
   const entryFields: Record<string, Record<string, unknown>> = {
@@ -342,6 +353,9 @@ async function main() {
   }
   if (!info.body || info.body.length === 0) {
     errors.push("body: 本文は必須です");
+  }
+  if (info.body) {
+    errors.push(...validateMediaBlocks(info.body, path.join(ROOT_DIR, "info")));
   }
   if (!info.metaDescription) {
     errors.push("metaDescription: SEO用の説明文は必須です");

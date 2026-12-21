@@ -1,0 +1,27 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "AskUserQuestion",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'/Users/narupro/openmi/brighty-servies/auto_blog_post/.codex/hooks/notify.sh'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'/Users/narupro/openmi/brighty-servies/auto_blog_post/.codex/hooks/notify.sh'",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

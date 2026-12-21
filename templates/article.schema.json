@@ -17,7 +17,7 @@
     },
     "category": {
       "type": "string",
-      "enum": ["psychology", "career", "coaching-story", "tips", "interview"],
+      "enum": ["coaching-basics", "coach-selection", "career", "psychology", "coach-learning", "coaching-story", "analysis-report", "interview"],
       "description": "記事カテゴリ"
     },
     "excerpt": {
@@ -33,12 +33,28 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": ["h2", "h3", "p"],
+            "enum": ["h2", "h3", "p", "image"],
             "description": "ブロックタイプ"
           },
           "text": {
             "type": "string",
             "description": "テキスト内容"
+          },
+          "file": {
+            "type": "string",
+            "description": "type=image: articles/ からの相対パス（assets/[slug]/xxx.png|gif）"
+          },
+          "url": {
+            "type": "string",
+            "description": "type=image: リモート画像URL（投稿時にダウンロード）"
+          },
+          "alt": {
+            "type": "string",
+            "description": "type=image: 画面の説明（代替テキスト）"
+          },
+          "caption": {
+            "type": "string",
+            "description": "type=image: キャプション（ブログでは画像の下に表示）"
           }
         }
       },
@@ -56,9 +72,19 @@
     },
     "ctaType": {
       "type": "string",
-      "enum": ["find-coach", "register-coach", "free-trial"],
-      "default": "find-coach",
+      "enum": ["find-coach", "register-coach", "free-trial", "diagnosis"],
+      "default": "free-trial",
       "description": "CTAタイプ"
+    },
+    "ctaHeadline": {
+      "type": "string",
+      "maxLength": 60,
+      "description": "CTA見出し（記事に合わせたカスタム文言。未設定時はctaTypeのデフォルトを使用）"
+    },
+    "ctaBody": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "CTA説明文（記事に合わせたカスタム文言。未設定時はctaTypeのデフォルトを使用）"
     },
     "tags": {
       "type": "array",
@@ -69,6 +95,10 @@
       "type": "string",
       "format": "uri",
       "description": "元のYouTube動画URL"
+    },
+    "authorId": {
+      "type": "string",
+      "description": "Contentfulの制作者プロフィールEntry ID"
     }
   }
 }

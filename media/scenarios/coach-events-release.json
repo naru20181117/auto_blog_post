@@ -1,0 +1,80 @@
+{
+  "outDir": "info/assets/coach-events-release",
+  "shots": [
+    {
+      "name": "group-to-event",
+      "url": "https://www.brighty.site/groups/coach-rookies",
+      "mode": "gif",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "setup": [
+        {
+          "wait": 1200
+        }
+      ],
+      "steps": [
+        {
+          "wait": 1200
+        },
+        {
+          "scroll": 420
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "click": "a:has-text(\"詳細を見る\")"
+        },
+        {
+          "waitFor": "text=当日の流れ"
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "scroll": 450
+        },
+        {
+          "wait": 1300
+        },
+        {
+          "scroll": 450
+        },
+        {
+          "wait": 1300
+        }
+      ],
+      "hold": 1800,
+      "gif": {
+        "width": 820,
+        "fps": 10
+      }
+    },
+    {
+      "name": "event-first-view",
+      "url": "https://www.brighty.site/events/cgxsexmp",
+      "mode": "screenshot",
+      "viewport": {
+        "width": 1280,
+        "height": 760
+      }
+    },
+    {
+      "name": "group-first-view",
+      "url": "https://www.brighty.site/groups/coach-rookies",
+      "mode": "screenshot",
+      "viewport": {
+        "width": 1280,
+        "height": 660
+      }
+    },
+    {
+      "name": "event-sp",
+      "url": "https://www.brighty.site/events/cgxsexmp",
+      "mode": "screenshot",
+      "mobile": true
+    }
+  ]
+}

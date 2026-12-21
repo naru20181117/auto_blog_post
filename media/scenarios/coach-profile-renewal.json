@@ -1,0 +1,22 @@
+{
+  "outDir": "info/assets/coach-profile-renewal",
+  "shots": [
+    {
+      "name": "profile-tabs",
+      "url": "https://www.brighty.site/ryo",
+      "mode": "gif",
+      "viewport": { "width": 1280, "height": 820 },
+      "setup": [{ "waitFor": "text=得意テーマ" }, { "scroll": 180 }, { "wait": 600 }],
+      "steps": [
+        { "wait": 800 },
+        { "click": "role=tab[name='実績']" }, { "wait": 1200 },
+        { "click": "role=tab[name='想い']" }, { "wait": 1400 },
+        { "click": "role=tab[name='資格']" }, { "wait": 1200 },
+        { "click": "role=tab[name='ストーリー']" }, { "wait": 1400 },
+        { "scrollTo": "text=無料体験コーチングの流れ" }, { "wait": 2200 }
+      ],
+      "hold": 1500,
+      "gif": { "width": 820, "fps": 10 }
+    }
+  ]
+}

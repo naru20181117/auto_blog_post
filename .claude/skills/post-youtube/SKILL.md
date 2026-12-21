@@ -1,7 +1,7 @@
 ---
 name: post-youtube
 description: YouTube動画からContentfulに記事を投稿
-allowed-tools: Bash(pnpm run fetch-youtube:*), Bash(pnpm run publish:*), Bash(pnpm run validate:*), Bash(pnpm run post:sns:*), Bash(mv:*), WebFetch(domain:www.youtube.com), Read, Edit
+allowed-tools: Bash(pnpm run fetch-youtube:*), Bash(pnpm run capture:*), Bash(pnpm run fetch-pr-media:*), Bash(pnpm run to-gif:*), Bash(magick:*), Bash(ffmpeg:*),, Bash(pnpm run publish:*), Bash(pnpm run validate:*), Bash(pnpm run post:sns:*), Bash(mv:*), WebFetch(domain:www.youtube.com), Read, Edit
 ---
 
 # YouTube動画からContentfulに記事を投稿 & Xに拡散
@@ -14,6 +14,7 @@ YouTube動画のURLから字幕を取得し、ブログ記事に再構成してC
 - 字幕の「えーと」「あのー」などの口語表現は除去する
 - 記事は読みやすく構造化する
 - **確認は1回のみ**: 記事内容とX投稿文をまとめて確認し、承認後は一気に処理
+- **本文には画像かGIFを2つ以上入れる**（`config/media-guidelines.md` に従う）
 
 ## 入力
 - $ARGUMENTS: YouTubeのURL (例: https://www.youtube.com/watch?v=xxxxx)
@@ -21,7 +22,7 @@ YouTube動画のURLから字幕を取得し、ブログ記事に再構成してC
 ## フロー概要
 
 ```
-Phase 1: 記事生成（自動）
+Phase 1: 記事生成・画像の用意（自動）
     ↓
 Phase 2: 下書き投稿（自動）
     ↓
@@ -29,7 +30,7 @@ Phase 3: 確認（Contentfulで確認）
     ↓
 Phase 4: 公開 & SNS投稿文提示（自動）
     ↓
-手動で画像/動画を追加してSNS投稿
+記事に入れた画像/GIFを添付してSNS投稿
 ```
 
 ---
@@ -45,11 +46,14 @@ pnpm run fetch-youtube --url="$ARGUMENTS" --category="tips"
 `articles/pending/youtube-{videoId}.json` を読み込み
 
 ### 3. カテゴリを判断
-- `psychology`: 心理学・自己理解系
-- `career`: キャリア・転職系
-- `coaching-story`: コーチング体験談・創業ストーリー
-- `tips`: ノウハウ・Tips系
-- `interview`: インタビュー・コーチ紹介
+- `coaching-basics`: コーチング入門（コーチングとは・料金・無料体験など）
+- `coach-selection`: コーチ選び・サービス比較
+- `career`: キャリア・転職・働き方の悩み
+- `psychology`: 心理学・コミュニケーション
+- `coaching-story`: 体験談・創業ストーリー
+- `analysis-report`: 分析・レポート（独自調査・公的調査・白書・事例の数字を読み解く記事）
+- `coach-learning`: コーチ向け学習（スキル・資格・スクール・集客）
+- `interview`: インタビュー・利用者の声
 
 ### 4. 記事を再構成
 
@@ -102,12 +106,31 @@ pnpm run fetch-youtube --url="$ARGUMENTS" --category="tips"
 - metaDescription (160文字以内): 検索キーワードを含める
 - tags (3〜6個): 検索されやすいキーワード
 
-### 5. X投稿文を生成
+### 5. 画像・GIFを入れる（2つ以上）
+`config/media-guidelines.md` に従い、`articles/assets/{slug}/` に素材を用意して body に `image` ブロックを入れる。
+
+- **動画のサムネイル**: リード文の直後に入れる
+  ```json
+  { "type": "image", "text": "", "url": "https://i.ytimg.com/vi/{videoId}/maxresdefault.jpg", "alt": "動画「{動画タイトル}」のサムネイル" }
+  ```
+- **話に出てくるブライティーの画面**: 機能やページに触れている場合は本番を撮って、その話の段落の直後に入れる
+  ```bash
+  pnpm run capture --url="https://www.brighty.site/..." --out="articles/assets/{slug}/xxx.png"
+  pnpm run capture --scenario="media/scenarios/{slug}.json"   # 操作のGIF
+  ```
+- ユーザーから画面収録や動画の切り抜きを渡されたら GIF にする
+  ```bash
+  pnpm run to-gif --in="[動画ファイル]" --out="articles/assets/{slug}/xxx.gif" --start=[秒] --duration=[秒]
+  ```
+- `alt` は必須。図の説明を画像の下に出したいときは `caption` を使う
+
+### 6. X投稿文を生成
 **代表本人が投稿する形式**で、以下のルールで作成:
 
 - 一人称（僕/私）で書く
 - 動画で話したことに触れる
 - 記事リンクのみ（動画リンクは不要）
+- 冒頭の問いかけに、ターゲットが検索する言葉を1つ自然に入れる（`config/sns.ts` の `keywords`。合うものがなければ入れない）
 
 ```
 [読者への問いかけや共感を得る一文]
@@ -117,7 +140,7 @@ pnpm run fetch-youtube --url="$ARGUMENTS" --category="tips"
 https://www.brighty.site/blog/{slug}
 ```
 
-### 6. JSONファイルを更新・リネーム
+### 7. JSONファイルを更新・リネーム
 - `_meta` フィールドは削除
 - ファイル名を `{slug}.json` に変更
 
@@ -125,12 +148,12 @@ https://www.brighty.site/blog/{slug}
 
 ## Phase 2: 下書き投稿（自動）
 
-### 7. バリデーション
+### 8. バリデーション
 ```bash
 pnpm run validate --file="{slug}.json"
 ```
 
-### 8. Contentfulに下書き投稿
+### 9. Contentfulに下書き投稿
 ```bash
 pnpm run publish --file="{slug}.json"
 ```
@@ -139,7 +162,7 @@ pnpm run publish --file="{slug}.json"
 
 ## Phase 3: 確認（Contentfulで確認）
 
-### 9. ユーザーに確認
+### 10. ユーザーに確認
 以下を表示して承認を求める:
 
 ```
@@ -150,6 +173,7 @@ Contentful: {contentful_url}
 タイトル: {title}
 カテゴリ: {category}
 slug: {slug}
+画像: {入れた画像の一覧と出どころ}
 
 ─────────────────────────────
 Contentfulで内容を確認して、問題なければ公開に進めます。
@@ -160,20 +184,21 @@ Contentfulで内容を確認して、問題なければ公開に進めます。
 
 ## Phase 4: 公開 & SNS投稿文提示（自動）
 
-### 10. Contentfulで公開
+### 11. Contentfulで公開
 Contentful管理画面で「Publish」ボタンをクリック、または:
 ```bash
 pnpm run publish:live --file="{slug}.json"
 ```
 
-### 10. 結果を報告 & SNS投稿文を提示
+### 12. 結果を報告 & SNS投稿文を提示
 `config/sns.ts` のガイドラインに従い、投稿文を生成して提示する。
 
 **ガイドライン要点:**
 - 記事の焦点を1〜2点に絞る
 - 箇条書きで簡潔に
 - ユーザー視点のベネフィットを明示
-- ハッシュタグ `#コーチング` を付ける
+- 冒頭1〜2文に、ターゲットが検索する言葉を1つ自然に入れる（`config/sns.ts` の `keywords`。例:「このままでいいのか」＋「30代」）。記事に合うものがなければ入れない。羅列しない
+- ハッシュタグ `#コーチング` を付ける（合計2個まで。2個目は `#キャリア迷子` など内容に合うもの）
 - リンクはリプライで貼るため、メイン投稿には含めない
 
 **提示フォーマット:**
@@ -202,7 +227,7 @@ pnpm run publish:live --file="{slug}.json"
 https://www.brighty.site/blog/{slug}
 ─────────────────────────────
 
-※ 画像/動画を追加して投稿してください
+※ 記事に入れた画像/GIF（articles/assets/{slug}/）を添付して投稿してください
 ```
 
 ---
