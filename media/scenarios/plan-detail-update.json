@@ -1,0 +1,47 @@
+{
+  "outDir": "info/assets/plan-detail-update",
+  "shots": [
+    {
+      "name": "plan-detail-scroll",
+      "url": "https://www.brighty.site/Zappa_torute/plans/396",
+      "mode": "gif",
+      "viewport": {
+        "width": 1280,
+        "height": 860
+      },
+      "setup": [
+        {
+          "waitFor": "text=こんな方におすすめ"
+        }
+      ],
+      "steps": [
+        {
+          "wait": 1500
+        },
+        {
+          "scroll": 470
+        },
+        {
+          "wait": 2800
+        },
+        {
+          "scroll": 350
+        },
+        {
+          "wait": 200
+        },
+        {
+          "scroll": 350
+        },
+        {
+          "wait": 3000
+        }
+      ],
+      "hold": 1500,
+      "gif": {
+        "width": 900,
+        "fps": 10
+      }
+    }
+  ]
+}

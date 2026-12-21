@@ -23,3 +23,6 @@ Thumbs.db
 .claude/settings.local.json
 .claude/notifications.log
 .claude/CLAUDE.local.md
+
+# 撮影の一時ファイル
+media/tmp/

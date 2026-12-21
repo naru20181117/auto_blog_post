@@ -1,0 +1,63 @@
+{
+  "outDir": "media/tmp/example",
+  "shots": [
+    {
+      "name": "schedule-calendar",
+      "url": "https://www.brighty.site/monitors",
+      "mode": "gif",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "setup": [
+        {
+          "scrollTo": "role=button[name=\"カレンダーで選ぶ\"]"
+        },
+        {
+          "scroll": 150
+        }
+      ],
+      "steps": [
+        {
+          "click": "role=button[name=\"カレンダーで選ぶ\"]"
+        },
+        {
+          "waitFor": "role=dialog >> button[aria-label*=\"空き枠のあるコーチ\"]:not([disabled])"
+        },
+        {
+          "wait": 1800
+        },
+        {
+          "click": "role=dialog >> button[aria-label*=\"空き枠のあるコーチ\"]:not([disabled])"
+        },
+        {
+          "wait": 2000
+        }
+      ],
+      "hold": 2500
+    },
+    {
+      "name": "calendar-month",
+      "url": "https://www.brighty.site/monitors",
+      "mode": "screenshot",
+      "steps": [
+        {
+          "click": "role=button[name=\"カレンダーで選ぶ\"]"
+        },
+        {
+          "waitFor": "role=dialog >> button[aria-label*=\"空き枠のあるコーチ\"]:not([disabled])"
+        },
+        {
+          "wait": 800
+        }
+      ],
+      "selector": "role=dialog"
+    },
+    {
+      "name": "calendar-mobile",
+      "url": "https://www.brighty.site/monitors",
+      "mode": "screenshot",
+      "mobile": true
+    }
+  ]
+}

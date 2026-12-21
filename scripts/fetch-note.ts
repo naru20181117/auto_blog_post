@@ -27,9 +27,12 @@ interface TextSegment {
 }
 
 interface BodyBlock {
-  type: "h2" | "h3" | "p";
+  type: "h2" | "h3" | "p" | "image";
   text: string;
   segments?: TextSegment[]; // リンクを含む場合に使用
+  url?: string; // type: "image" の画像URL
+  alt?: string;
+  caption?: string;
 }
 
 interface NoteArticle {
@@ -243,7 +246,18 @@ function extractBodyBlocks($: cheerio.CheerioAPI, articleBody: cheerio.Cheerio<c
 
       case "figure":
         const caption = $el.find("figcaption").text().trim();
-        if (caption) {
+        const $img = $el.find("img").first();
+        const imgSrc = $img.attr("data-src") || $img.attr("src");
+        if (imgSrc && /^https?:\/\//.test(imgSrc)) {
+          // 本文中の画像は投稿時にContentfulへアップロードされる（scripts/lib/media.ts）
+          blocks.push({
+            type: "image",
+            text: "",
+            url: imgSrc.split("?")[0],
+            alt: $img.attr("alt")?.trim() || caption || "[要設定] 画像の説明",
+            ...(caption ? { caption } : {}),
+          });
+        } else if (caption) {
           blocks.push({ type: "p", text: `（${caption}）` });
         }
         break;

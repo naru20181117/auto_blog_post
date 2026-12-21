@@ -1,7 +1,7 @@
 ---
 name: post-info
 description: Brighty Infoにお知らせ/リリースノートを投稿
-allowed-tools: Bash(pnpm run publish:info:*), Bash(pnpm tsx scripts/publish-info.ts:*), Read, Edit, Write
+allowed-tools: Bash(pnpm run publish:info:*), Bash(pnpm tsx scripts/publish-info.ts:*), Bash(pnpm run capture:*), Bash(pnpm run fetch-pr-media:*), Bash(pnpm run to-gif:*), Bash(magick:*), Bash(ffmpeg:*), Bash(gh pr:*), Read, Edit, Write
 ---
 
 # Brighty Infoにお知らせ/リリースノートを投稿
@@ -12,6 +12,7 @@ info.brighty.site にお知らせやリリースノートを投稿します。
 - JSONファイルの編集は確認なしで即座に反映すること
 - 「Do you want to make this edit?」などの確認質問はしない
 - サービス名は「ブライティー」とカタカナで表記（「Brighty」は使用しない）
+- **本文にはスクショかGIFを2つ以上入れる**（`config/media-guidelines.md` に従う）
 
 ## 入力
 - $ARGUMENTS: お知らせの内容（タイトルや概要）
@@ -35,7 +36,9 @@ info.brighty.site にお知らせやリリースノートを投稿します。
      "body": [
        { "type": "p", "text": "概要説明" },
        { "type": "h2", "text": "見出し" },
-       { "type": "p", "text": "詳細説明" }
+       { "type": "p", "text": "" },
+       { "type": "p", "text": "詳細説明" },
+       { "type": "image", "text": "", "file": "assets/keyword-keyword/demo.gif", "alt": "操作の様子の説明" }
      ],
      "metaDescription": "SEO用の説明（160文字以内）",
      "excerpt": "一覧表示用の要約（200文字以内）",
@@ -62,10 +65,33 @@ info.brighty.site にお知らせやリリースノートを投稿します。
    - 160文字以内
    - 例: `ブライティーリリース: プラン検索機能をリリースしました。コーチのプランを条件で絞り込み検索できます。`
 
-6. **body構成**
+6. **スクショ・GIFを用意（必須）**
+   `config/media-guidelines.md` に従い、2つ以上の素材を `info/assets/[slug]/` に用意する。
+
+   - **リリースの場合は元のPRを特定する**（`gh pr list --repo OpenMi-co-jp/brighty --state merged --search "..."`）
+   - **ログイン不要の画面**（検索・一覧・LPなど）→ 本番を撮る
+     ```bash
+     pnpm run capture --scenario="media/scenarios/[slug].json"   # 操作のGIFや複数枚
+     pnpm run capture --url="https://www.brighty.site/..." --out="info/assets/[slug]/xxx.png"
+     ```
+   - **ログインが必要な画面**（コーチの設定画面など）→ PRに貼られたスクショ・動画を使う
+     ```bash
+     pnpm run fetch-pr-media --pr=[PR番号,...] --out="info/assets/[slug]/pr"
+     ```
+     テスト用の仮入力が写っていたら切り抜く。今の画面と違わないか最新のPRと見比べる
+   - 操作の流れは GIF、1画面の説明はスクショ。見出しごとに1つが目安
+   - 保存した画像は必ず開いて確認する（GIFはフレームを書き出して確認）
+
+7. **body構成**
    - `p`: 段落
    - `h2`: 大見出し
    - `h3`: 小見出し
+   - `image`: 画像・GIF（その画像を説明する段落の直後に置く）
+     ```json
+     { "type": "image", "text": "", "file": "assets/[slug]/demo.gif", "alt": "画面の説明" }
+     ```
+     `file` は `info/` からの相対パス（png/jpg/gif/webp、10MBまで）。`alt` は必須。
+     投稿時にContentfulアセットとして自動アップロード・埋め込みされる
    - **見出し（h2/h3）の直後には空のp要素を入れて改行する**（読みやすさのため）
    - リンクを含める場合:
      ```json
@@ -80,7 +106,7 @@ info.brighty.site にお知らせやリリースノートを投稿します。
      }
      ```
 
-7. **Contentfulに投稿（下書き）**
+8. **Contentfulに投稿（下書き）**
    ```bash
    pnpm tsx scripts/publish-info.ts --file="[slug].json"
    ```
@@ -90,19 +116,23 @@ info.brighty.site にお知らせやリリースノートを投稿します。
    pnpm tsx scripts/publish-info.ts --file="[slug].json" --publish
    ```
 
-8. **結果を報告**
+   投稿済みの記事を直す（画像の追加・差し替えを含む）ときは `--update` を付ける。
+
+9. **結果を報告**
    - Contentful URL
    - 設定したSEO項目のサマリー
-   - info.brighty.site での公開URL（slug使用時）
+   - 入れた画像・GIFの一覧と出どころ（本番で撮影 / PR #番号のスクショ）。実在のコーチ・ユーザーが写る場合や、PRの画像が今の画面と違う可能性がある場合はその旨
+   - info.brighty.site での公開URL（`https://info.brighty.site/[エントリーID]`）
 
-9. **SNS投稿文を生成・提示**
+10. **SNS投稿文を生成・提示**
    `config/sns.ts` のガイドラインに従い、X/Threads用の投稿文を生成して提示する。
 
    **ガイドライン要点:**
    - 記事の焦点を1〜2点に絞る（全部盛り込まない）
    - 箇条書きで簡潔に
    - ユーザー視点のベネフィットを明示
-   - ハッシュタグ `#コーチング` を付ける
+   - 機能のベネフィットを優先する。`config/sns.ts` の `keywords` は、クライアント向け機能で悩みと直結するときだけ冒頭に1つ入れる（無理に入れない）
+   - ハッシュタグ `#コーチング` を付ける（合計2個まで）
    - リンクはリプライで貼るため、メイン投稿には含めない
 
    **提示フォーマット:**
@@ -120,7 +150,7 @@ info.brighty.site にお知らせやリリースノートを投稿します。
    {公開URL}
    ─────────────────────────────
 
-   ※ 画像/動画を追加して投稿してください
+   ※ 記事に入れたGIF・画像（info/assets/[slug]/）を添付して投稿してください
    ```
 
 ## 例
@@ -137,10 +167,13 @@ info.brighty.site にお知らせやリリースノートを投稿します。
   "published_at": "2026-02-22",
   "body": [
     { "type": "p", "text": "コーチのプランを条件で絞り込み検索できる「プラン検索」機能をリリースしました。" },
+    { "type": "image", "text": "", "file": "assets/plan-search-release/plan-search.png", "alt": "プラン検索ページの検索条件と検索結果" },
     { "type": "h2", "text": "主な機能" },
+    { "type": "p", "text": "" },
     { "type": "p", "text": "・カテゴリで絞り込み" },
     { "type": "p", "text": "・価格帯で絞り込み" },
-    { "type": "p", "text": "・キーワード検索" }
+    { "type": "p", "text": "・キーワード検索" },
+    { "type": "image", "text": "", "file": "assets/plan-search-release/filter.gif", "alt": "カテゴリと価格帯で絞り込む様子" }
   ],
   "metaDescription": "ブライティーリリース: プラン検索機能をリリースしました。コーチのプランを条件で絞り込み検索できます。",
   "tags": ["新機能", "検索機能", "プラン機能"],

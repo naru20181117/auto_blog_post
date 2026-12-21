@@ -10,13 +10,18 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { CATEGORIES, ARTICLE_DEFAULTS, CategoryId, CtaType, CTA_TYPES } from "../config/default.js";
+import { validateMediaBlocks } from "./lib/media.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, "..");
 
 interface ArticleBody {
-  type: "h2" | "h3" | "p";
+  type: "h2" | "h3" | "p" | "image";
   text: string;
+  file?: string;
+  url?: string;
+  alt?: string;
+  caption?: string;
 }
 
 interface ArticleData {
@@ -30,6 +35,7 @@ interface ArticleData {
   ctaType?: CtaType;
   tags?: string[];
   youtubeUrl?: string;
+  authorId?: string;
 }
 
 interface ValidationError {
@@ -113,6 +119,7 @@ function validateArticle(data: unknown, fileName: string): ValidationError[] {
       }
       // 各要素のバリデーション
       article.body.forEach((block, index) => {
+        if (block.type === "image") return;
         if (!["h2", "h3", "p"].includes(block.type)) {
           errors.push({
             field: `body[${index}].type`,
@@ -128,6 +135,16 @@ function validateArticle(data: unknown, fileName: string): ValidationError[] {
           });
         }
       });
+      validateMediaBlocks(article.body, path.join(ROOT_DIR, "articles")).forEach((message) =>
+        errors.push({ field: "body", message, severity: "error" })
+      );
+      if (!article.body.some((block) => block.type === "image")) {
+        errors.push({
+          field: "body",
+          message: "本文に画像がありません。スクショやGIFを2つ以上入れることを推奨します",
+          severity: "warning",
+        });
+      }
     }
   }
 

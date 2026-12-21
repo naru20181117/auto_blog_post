@@ -17,6 +17,7 @@ import { fileURLToPath } from "url";
 import contentfulManagement from "contentful-management";
 import type { Environment, Asset, Entry, Document } from "contentful-management";
 import { getBlogThumbnailUrl, type Category } from "../utils/thumbnail.js";
+import { uploadBodyImages, imageBlockToRichText, validateMediaBlocks } from "./lib/media.js";
 
 const { createClient } = contentfulManagement;
 
@@ -38,9 +39,14 @@ interface TextSegment {
 }
 
 interface BodyBlock {
-  type: "h2" | "h3" | "p";
+  type: "h2" | "h3" | "p" | "image";
   text: string;
   segments?: TextSegment[]; // リンクを含む場合に使用
+  // type: "image" のとき使用（詳細は scripts/lib/media.ts）
+  file?: string;
+  url?: string;
+  alt?: string;
+  caption?: string;
 }
 
 interface ArticleData {
@@ -52,9 +58,12 @@ interface ArticleData {
   metaDescription: string;
   ogpText?: string;
   ctaType?: string;
+  ctaHeadline?: string;
+  ctaBody?: string;
   tags?: string[];
   youtubeUrl?: string;
   sourceUrl?: string;
+  authorId?: string;
 }
 
 interface PublishOptions {
@@ -123,9 +132,11 @@ function segmentsToRichTextContent(segments: TextSegment[]): Array<{
 /**
  * body配列をContentful Rich Text形式に変換
  */
-function bodyToRichText(body: BodyBlock[]): Document {
+function bodyToRichText(body: BodyBlock[], assetIds: Map<string, string> = new Map()): Document {
   const content: Document["content"] = body.map((block) => {
     switch (block.type) {
+      case "image":
+        return imageBlockToRichText(block, assetIds);
       case "h2":
         return {
           nodeType: "heading-2" as const,
@@ -239,12 +250,18 @@ async function publishArticle(
   // 既存チェック
   const existing = await findEntryBySlug(environment, article.slug);
 
+  // 本文中の画像をアップロード（新規スキップ時は不要）
+  const assetIds =
+    existing && !shouldUpdate
+      ? new Map<string, string>()
+      : await uploadBodyImages(environment, article.body, locale, path.join(ROOT_DIR, "articles"));
+
   if (existing && shouldUpdate) {
     // 更新モード
     console.log(`  🔄 既存エントリを更新中...`);
 
     // Rich Textに変換
-    const richTextBody = bodyToRichText(article.body);
+    const richTextBody = bodyToRichText(article.body, assetIds);
 
     // フィールドを更新
     existing.fields.title = { [locale]: article.title };
@@ -262,8 +279,21 @@ async function publishArticle(
     if (article.ctaType) {
       existing.fields.ctaType = { [locale]: article.ctaType };
     }
+    if (article.ctaHeadline) {
+      existing.fields.ctaHeadline = { [locale]: article.ctaHeadline };
+    }
+    if (article.ctaBody) {
+      existing.fields.ctaBody = { [locale]: article.ctaBody };
+    }
     if (article.youtubeUrl) {
       existing.fields.youtubeUrl = { [locale]: article.youtubeUrl };
+    }
+    if (article.authorId) {
+      existing.fields.author = {
+        [locale]: {
+          sys: { type: "Link", linkType: "Entry", id: article.authorId },
+        },
+      };
     }
 
     const updatedEntry = await existing.update();
@@ -296,7 +326,7 @@ async function publishArticle(
   );
 
   // Rich Textに変換
-  const richTextBody = bodyToRichText(article.body);
+  const richTextBody = bodyToRichText(article.body, assetIds);
 
   // エントリを作成
   const entryFields: Record<string, Record<string, unknown>> = {
@@ -322,8 +352,21 @@ async function publishArticle(
   if (article.ctaType) {
     entryFields.ctaType = { [locale]: article.ctaType };
   }
+  if (article.ctaHeadline) {
+    entryFields.ctaHeadline = { [locale]: article.ctaHeadline };
+  }
+  if (article.ctaBody) {
+    entryFields.ctaBody = { [locale]: article.ctaBody };
+  }
   if (article.youtubeUrl) {
     entryFields.youtubeUrl = { [locale]: article.youtubeUrl };
+  }
+  if (article.authorId) {
+    entryFields.author = {
+      [locale]: {
+        sys: { type: "Link", linkType: "Entry", id: article.authorId },
+      },
+    };
   }
 
   const entry = await environment.createEntry(CONTENT_TYPE_ID, { fields: entryFields });
@@ -408,6 +451,8 @@ async function main() {
   if (article.metaDescription.length > 160) {
     reviewErrors.push(`metaDescription: 160文字以内にしてください（現在${article.metaDescription.length}文字）`);
   }
+
+  reviewErrors.push(...validateMediaBlocks(article.body, path.join(ROOT_DIR, "articles")));
 
   if (reviewErrors.length > 0) {
     console.error("❌ 投稿前にレビューが必要な項目があります:\n");
